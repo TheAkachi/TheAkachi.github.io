@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import AboutSection from './components/AboutSection.jsx';
 import ContactSection from './components/ContactSection.jsx';
 import Hero from './components/Hero.jsx';
 import ProjectDetail from './components/ProjectDetail.jsx';
 import ProjectsSection from './components/ProjectsSection.jsx';
+import WordHighlightStatement from './components/WordHighlightStatement.jsx';
 import { projects } from './projects.js';
 
 function projectFromAddress() {
@@ -22,10 +23,11 @@ function runViewTransition(callback) {
 export default function App() {
   const [projectSlug, setProjectSlug] = useState(projectFromAddress);
   const [selectedSlug, setSelectedSlug] = useState(projectFromAddress() ?? projects[0]?.slug);
-  const [activeNav, setActiveNav] = useState(null);
+  const [activeNav, setActiveNav] = useState(() => (projectFromAddress() ? 'projetos' : 'sobre'));
   const [hoveredNav, setHoveredNav] = useState(null);
-  const [lensStyle, setLensStyle] = useState({ x: 0, width: 0, visible: false });
   const navRef = useRef(null);
+  const pillRef = useRef(null);
+  const hasMountedPillRef = useRef(false);
 
   const openableProjects = projects.filter((project) => !project.isEmpty);
   const currentProject = projectSlug
@@ -34,11 +36,58 @@ export default function App() {
   const currentProjectIndex = currentProject
     ? openableProjects.findIndex((project) => project.slug === currentProject.slug)
     : -1;
-  const nextProject = currentProjectIndex >= 0 && currentProjectIndex < openableProjects.length - 1
-    ? openableProjects[currentProjectIndex + 1]
+  const nextProject = currentProjectIndex >= 0
+    ? openableProjects[(currentProjectIndex + 1) % openableProjects.length]
     : null;
 
-  // Mantém o título da aba coerente com a página exibida.
+  const highlightedNav = hoveredNav ?? activeNav;
+  const isProjectView = Boolean(projectSlug);
+
+  // Move a pílula terracota continuamente entre os itens (padrão 16-tabs-sliding).
+  const moveNavPill = useCallback((targetKey, animate) => {
+    const bar = navRef.current;
+    const pill = pillRef.current;
+    if (!bar || !pill || !targetKey) return;
+    const tab = bar.querySelector(`[data-nav="${targetKey}"]`);
+    if (!tab) return;
+
+    if (!animate) {
+      const prev = pill.style.transition;
+      pill.style.transition = 'none';
+      pill.style.transform = `translateX(${tab.offsetLeft}px)`;
+      pill.style.width = `${tab.offsetWidth}px`;
+      pill.style.opacity = '1';
+      void pill.offsetWidth;
+      pill.style.transition = prev;
+    } else {
+      pill.style.transform = `translateX(${tab.offsetLeft}px)`;
+      pill.style.width = `${tab.offsetWidth}px`;
+      pill.style.opacity = '1';
+    }
+  }, []);
+
+  useEffect(() => {
+    const shouldAnimate = hasMountedPillRef.current;
+    moveNavPill(highlightedNav, shouldAnimate);
+    hasMountedPillRef.current = true;
+  }, [highlightedNav, moveNavPill, isProjectView]);
+
+  useEffect(() => {
+    const bar = navRef.current;
+    if (!bar) return undefined;
+
+    const snapCurrent = () => moveNavPill(hoveredNav ?? activeNav, false);
+    const resizeObserver = new ResizeObserver(snapCurrent);
+    resizeObserver.observe(bar);
+    window.addEventListener('resize', snapCurrent);
+    document.fonts?.ready?.then(snapCurrent);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', snapCurrent);
+    };
+  }, [activeNav, hoveredNav, moveNavPill]);
+
   useEffect(() => {
     if (projectSlug) {
       document.title = currentProject
@@ -49,7 +98,6 @@ export default function App() {
     }
   }, [currentProject, projectSlug]);
 
-  // Garante rolagem até a âncora quando a página abre diretamente com #projetos, #sobre ou #contato.
   useEffect(() => {
     if (projectSlug || !window.location.hash) return undefined;
     const targetId = window.location.hash.slice(1);
@@ -57,9 +105,8 @@ export default function App() {
       document.getElementById(targetId)?.scrollIntoView({ behavior: 'instant' });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [projectSlug]);
 
-  // O endereço próprio da página de cada projeto permite recarregar e compartilhar o detalhe.
   useEffect(() => {
     function syncAddress() {
       const nextSlug = projectFromAddress();
@@ -78,46 +125,29 @@ export default function App() {
     return () => window.removeEventListener('popstate', syncAddress);
   }, []);
 
-  // Revela seções em cascata ao entrar na tela e acompanha a seção ativa para a lente do menu.
   useEffect(() => {
     if (projectSlug) {
       setActiveNav('projetos');
       return undefined;
     }
 
-    const revealTargets = Array.from(document.querySelectorAll('[data-reveal]'));
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (prefersReducedMotion) {
-      revealTargets.forEach((node) => node.setAttribute('data-reveal', 'revealed'));
-    }
-
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.setAttribute('data-reveal', 'revealed');
-          }
-        });
-      },
-      { threshold: 0.14, rootMargin: '0px 0px -6% 0px' },
-    );
-
-    if (!prefersReducedMotion) {
-      revealTargets.forEach((node) => revealObserver.observe(node));
-    }
-
-    const sectionIds = ['inicio', 'projetos', 'sobre', 'contato'];
+    const sectionToNav = {
+      inicio: 'sobre',
+      skills: 'sobre',
+      projetos: 'projetos',
+      trajetoria: 'trajetoria',
+      contato: 'contato',
+    };
+    const sectionIds = Object.keys(sectionToNav);
     const sectionObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            const id = entry.target.id;
-            setActiveNav(id === 'inicio' ? null : id);
+            setActiveNav(sectionToNav[entry.target.id] ?? 'sobre');
           }
         });
       },
-      { threshold: 0.42 },
+      { rootMargin: '-42% 0px -52% 0px', threshold: 0 },
     );
 
     sectionIds.forEach((id) => {
@@ -125,39 +155,33 @@ export default function App() {
       if (element) sectionObserver.observe(element);
     });
 
+    const revealNodes = Array.from(document.querySelectorAll('[data-reveal]'));
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      revealNodes.forEach((node) => node.classList.add('is-revealed'));
+      return () => sectionObserver.disconnect();
+    }
+
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14, rootMargin: '0px 0px -6% 0px' },
+    );
+
+    revealNodes.forEach((node) => revealObserver.observe(node));
+
     return () => {
-      revealObserver.disconnect();
       sectionObserver.disconnect();
+      revealObserver.disconnect();
     };
   }, [projectSlug]);
-
-  // Posiciona a lente deslizante do cabeçalho sobre o item em hover ou a seção ativa.
-  useEffect(() => {
-    const targetKey = hoveredNav ?? activeNav;
-    const navElement = navRef.current;
-    if (!navElement || !targetKey) {
-      setLensStyle((previous) => ({ ...previous, visible: false }));
-      return;
-    }
-    const linkElement = navElement.querySelector(`[data-nav="${targetKey}"]`);
-    if (!linkElement) {
-      setLensStyle((previous) => ({ ...previous, visible: false }));
-      return;
-    }
-    setLensStyle({
-      x: linkElement.offsetLeft - 14,
-      width: linkElement.offsetWidth + 28,
-      visible: true,
-    });
-  }, [activeNav, hoveredNav, projectSlug]);
-
-  function handlePointerMove(event) {
-    const surface = event.target.closest('.fluid-surface, .technologies li, .contact-channel, .contact-primary-link, .project-slide-center, .hero-case-pill, .project-details-cta');
-    if (!surface) return;
-    const rect = surface.getBoundingClientRect();
-    surface.style.setProperty('--fluid-x', `${((event.clientX - rect.left) / rect.width) * 100}%`);
-    surface.style.setProperty('--fluid-y', `${((event.clientY - rect.top) / rect.height) * 100}%`);
-  }
 
   function openProject(slug) {
     window.history.scrollRestoration = 'manual';
@@ -172,127 +196,139 @@ export default function App() {
     window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' })));
   }
 
-  function returnToProjects() {
+  function navigateToSection(sectionId) {
     window.history.scrollRestoration = 'manual';
     const address = new URL(window.location.href);
     address.searchParams.delete('projeto');
-    address.hash = 'projetos';
-    window.history.pushState({ selectedProject: selectedSlug }, '', `${address.pathname}${address.search}${address.hash}`);
-    runViewTransition(() => {
-      setProjectSlug(null);
-    });
-    window.requestAnimationFrame(() => document.getElementById('projetos')?.scrollIntoView({ behavior: 'smooth' }));
+    address.hash = sectionId || '';
+    window.history.pushState(
+      { selectedProject: selectedSlug },
+      '',
+      `${address.pathname}${address.search}${address.hash}`,
+    );
+
+    if (isProjectView) {
+      runViewTransition(() => {
+        setProjectSlug(null);
+      });
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (sectionId) document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+          else window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+    } else if (sectionId) {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
-  function returnToAbout() {
-    window.history.scrollRestoration = 'manual';
-    const address = new URL(window.location.href);
-    address.searchParams.delete('projeto');
-    address.hash = 'sobre';
-    window.history.pushState({ selectedProject: selectedSlug }, '', `${address.pathname}${address.search}${address.hash}`);
-    runViewTransition(() => {
-      setProjectSlug(null);
-    });
-    window.requestAnimationFrame(() => document.getElementById('sobre')?.scrollIntoView({ behavior: 'smooth' }));
+  function handleSurfacePointerMove(event) {
+    const surface = event.target.closest('.yg-spotlight');
+    if (!surface) return;
+    const rect = surface.getBoundingClientRect();
+    surface.style.setProperty('--spot-x', `${(event.clientX - rect.left).toFixed(1)}px`);
+    surface.style.setProperty('--spot-y', `${(event.clientY - rect.top).toFixed(1)}px`);
   }
-
-  function returnToContact() {
-    window.history.scrollRestoration = 'manual';
-    const address = new URL(window.location.href);
-    address.searchParams.delete('projeto');
-    address.hash = 'contato';
-    window.history.pushState({ selectedProject: selectedSlug }, '', `${address.pathname}${address.search}${address.hash}`);
-    runViewTransition(() => {
-      setProjectSlug(null);
-    });
-    window.requestAnimationFrame(() => document.getElementById('contato')?.scrollIntoView({ behavior: 'smooth' }));
-  }
-
-  function returnToHome() {
-    window.history.scrollRestoration = 'manual';
-    const address = new URL(window.location.href);
-    address.searchParams.delete('projeto');
-    address.hash = '';
-    window.history.pushState({ selectedProject: selectedSlug }, '', `${address.pathname}${address.search}`);
-    runViewTransition(() => {
-      setProjectSlug(null);
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  const isProjectView = Boolean(projectSlug);
 
   return (
     <>
-      <a className="skip-link" href={isProjectView ? '#pagina-projeto' : '#inicio'}>Pular para o conteúdo</a>
-      <div className="portfolio" onPointerMove={handlePointerMove}>
-        <header className="header page-width">
-          <a className="wordmark" href="#inicio" aria-label="Pedro Siqueira — início" onClick={(event) => { event.preventDefault(); returnToHome(); }}>
-            Akachi
+      <a className="skip-link" href={isProjectView ? '#pagina-projeto' : '#inicio'}>
+        Pular para o conteúdo
+      </a>
+
+      <a
+        className="brand-mark"
+        href="/"
+        aria-label="Pedro Siqueira (Akachi) — início"
+        onClick={(event) => {
+          event.preventDefault();
+          setActiveNav('sobre');
+          navigateToSection('');
+        }}
+      >
+        <span className="brand-mark-top">pedro</span>
+        <span className="brand-mark-bottom">akachi</span>
+      </a>
+
+      {!isProjectView && (
+        <a
+          className="top-announcement-pill"
+          href="/#contato"
+          onClick={(event) => {
+            event.preventDefault();
+            setActiveNav('contato');
+            navigateToSection('contato');
+          }}
+        >
+          <span className="top-announcement-dot" aria-hidden="true" />
+          <span>
+            Disponível para estágio &amp; júnior Full Stack ·{' '}
+            <span className="top-announcement-accent">conversar →</span>
+          </span>
+        </a>
+      )}
+
+      <nav
+        ref={navRef}
+        className="top-pill-nav t-tabs"
+        aria-label="Navegação principal"
+        onPointerLeave={() => setHoveredNav(null)}
+      >
+        <span ref={pillRef} className="t-tabs-pill" aria-hidden="true" />
+        {[
+          { key: 'sobre', label: 'sobre', target: 'inicio' },
+          { key: 'projetos', label: 'projetos', target: 'projetos' },
+          { key: 'trajetoria', label: 'trajetória', target: 'trajetoria' },
+          { key: 'contato', label: 'contato', target: 'contato' },
+        ].map((item) => (
+          <a
+            key={item.key}
+            data-nav={item.key}
+            href={`/#${item.target}`}
+            aria-current={activeNav === item.key ? 'true' : undefined}
+            className={`top-pill-link t-tab${highlightedNav === item.key ? ' is-highlighted' : ''}`}
+            onPointerEnter={() => setHoveredNav(item.key)}
+            onFocus={() => setHoveredNav(item.key)}
+            onBlur={() => setHoveredNav(null)}
+            onClick={(event) => {
+              event.preventDefault();
+              setActiveNav(item.key);
+              navigateToSection(item.target);
+            }}
+          >
+            {item.label}
           </a>
-          <nav aria-label="Navegação principal" ref={navRef} onPointerLeave={() => setHoveredNav(null)}>
-            <span
-              className={`nav-lens${lensStyle.visible ? ' is-visible' : ''}`}
-              aria-hidden="true"
-              style={{
-                width: `${lensStyle.width}px`,
-                transform: `translate3d(${lensStyle.x}px, -50%, 0)`,
-              }}
+        ))}
+      </nav>
+
+      <main onPointerMove={handleSurfacePointerMove}>
+        {isProjectView ? (
+          <ProjectDetail
+            project={currentProject}
+            nextProject={nextProject}
+            onBack={() => navigateToSection('projetos')}
+            onOpenProject={openProject}
+            onContact={() => navigateToSection('contato')}
+          />
+        ) : (
+          <div className="home-shell">
+            <Hero
+              onContact={() => navigateToSection('contato')}
+              onExploreProjects={() => navigateToSection('projetos')}
             />
-            <a
-              className={`nav-projects${activeNav === 'projetos' ? ' is-active' : ''}`}
-              data-nav="projetos"
-              href="#projetos"
-              onPointerEnter={() => setHoveredNav('projetos')}
-              onFocus={() => setHoveredNav('projetos')}
-              onBlur={() => setHoveredNav(null)}
-              onClick={isProjectView ? (event) => { event.preventDefault(); returnToProjects(); } : undefined}
-            >
-              Projetos
-            </a>
-            <a
-              className={`nav-about${activeNav === 'sobre' ? ' is-active' : ''}`}
-              data-nav="sobre"
-              href="#sobre"
-              onPointerEnter={() => setHoveredNav('sobre')}
-              onFocus={() => setHoveredNav('sobre')}
-              onBlur={() => setHoveredNav(null)}
-              onClick={isProjectView ? (event) => { event.preventDefault(); returnToAbout(); } : undefined}
-            >
-              Sobre
-            </a>
-            <a
-              className={`nav-section-contact${activeNav === 'contato' ? ' is-active' : ''}`}
-              data-nav="contato"
-              href="#contato"
-              onPointerEnter={() => setHoveredNav('contato')}
-              onFocus={() => setHoveredNav('contato')}
-              onBlur={() => setHoveredNav(null)}
-              onClick={isProjectView ? (event) => { event.preventDefault(); returnToContact(); } : undefined}
-            >
-              Contato
-            </a>
-          </nav>
-        </header>
-        <main>
-          {isProjectView ? (
-            <ProjectDetail
-              project={currentProject}
-              nextProject={nextProject}
-              onBack={returnToProjects}
-              onOpenProject={openProject}
-              onContact={returnToContact}
+            <ProjectsSection
+              selectedSlug={selectedSlug}
+              onSelect={setSelectedSlug}
+              onOpen={openProject}
             />
-          ) : (
-            <>
-              <Hero selectedSlug={selectedSlug} onSelect={setSelectedSlug} onOpenProject={openProject} />
-              <ProjectsSection selectedSlug={selectedSlug} onSelect={setSelectedSlug} onOpen={openProject} />
-              <AboutSection />
-              <ContactSection />
-            </>
-          )}
-        </main>
-      </div>
+            <WordHighlightStatement />
+            <AboutSection />
+            <ContactSection />
+          </div>
+        )}
+      </main>
     </>
   );
 }

@@ -1,124 +1,250 @@
-import ProjectArtwork from './ProjectArtwork.jsx';
+import { useEffect, useState } from 'react';
+import TechIcon from './TechIcon.jsx';
+
+const TOC_ITEMS = [
+  { id: 'sec-contexto', label: '1. O projeto' },
+  { id: 'sec-funcionalidades', label: '2. Funcionalidades' },
+  { id: 'sec-participacao', label: '3. Minha participação' },
+  { id: 'sec-aprendizados', label: '4. Aprendizados' },
+  { id: 'sec-escopo', label: '5. Escopo & transparência' },
+];
 
 export default function ProjectDetail({ project, nextProject, onBack, onOpenProject, onContact }) {
+  const [progress, setProgress] = useState(0);
+  const [activeSection, setActiveSection] = useState(TOC_ITEMS[0].id);
+
+  useEffect(() => {
+    function updateProgress() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll <= 0) {
+        setProgress(0);
+        return;
+      }
+      setProgress(Math.min(1, Math.max(0, scrollTop / maxScroll)));
+    }
+
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, [project?.slug]);
+
+  useEffect(() => {
+    if (!project) return undefined;
+    setActiveSection(TOC_ITEMS[0].id);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: '-18% 0px -64% 0px', threshold: 0 },
+    );
+
+    TOC_ITEMS.forEach((item) => {
+      const element = document.getElementById(item.id);
+      if (element) observer.observe(element);
+    });
+
+    return () => observer.disconnect();
+  }, [project]);
+
   if (!project) {
     return (
-      <article className="project-detail project-not-found page-width" id="pagina-projeto" aria-labelledby="project-not-found-title">
-        <button className="project-back-link" type="button" onClick={onBack}>
-          <span aria-hidden="true">←</span> Voltar aos projetos
-        </button>
-        <div className="project-not-found-body">
-          <span className="eyebrow">DESTINO NÃO ENCONTRADO</span>
-          <h1 id="project-not-found-title">Projeto não encontrado<span aria-hidden="true">.</span></h1>
-          <p>O endereço informado não corresponde a um case disponível no portfólio.</p>
-          <button className="contact-primary-link" type="button" onClick={onBack}>
-            Explorar projetos disponíveis <span aria-hidden="true">→</span>
-          </button>
-        </div>
-      </article>
+      <div className="case-shell" id="pagina-projeto">
+        <article className="case-article" aria-labelledby="not-found-title">
+          <div className="case-breadcrumb">
+            <button type="button" className="case-breadcrumb-back" onClick={onBack}>
+              ← projetos
+            </button>
+            <span>/</span>
+            <span className="case-breadcrumb-cat">não encontrado</span>
+          </div>
+
+          <h1 id="not-found-title" className="case-title">Projeto não encontrado</h1>
+          <p className="case-subtitle">
+            O endereço informado não corresponde a um case disponível no portfólio.
+          </p>
+
+          <div style={{ marginTop: 28 }}>
+            <button type="button" className="yg-primary-pill-btn" onClick={onBack}>
+              <span>Voltar aos projetos</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </article>
+      </div>
     );
   }
 
   return (
-    <article className="project-detail page-width" id="pagina-projeto" aria-labelledby="project-title">
-      <button className="project-back-link" type="button" onClick={onBack}>
-        <span aria-hidden="true">←</span> Voltar aos projetos
-      </button>
-
-      <header className="project-detail-heading">
-        <div>
-          <span className="concept-badge">{project.category}</span>
-          <span className="eyebrow project-detail-eyebrow">{project.number} / {project.architecture || project.category}</span>
-          <h1 id="project-title" className="modern-detail-title">{project.title}<span aria-hidden="true">.</span></h1>
-          <h2>{project.subtitle}</h2>
-          <p>{project.description}</p>
-          {project.technologies.length > 0 && (
-            <ul className="project-technologies" aria-label="Tecnologias do projeto">
-              {project.technologies.map((technology) => <li key={technology}>{technology}</li>)}
-            </ul>
-          )}
-          {project.repoUrl && (
-            <div style={{ marginTop: '22px' }}>
-              <a
-                className="project-details-cta fluid-surface"
-                href={project.repoUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span className="hero-cta-bar" aria-hidden="true" />
-                <span>Ver repositório no GitHub</span>
-                <i aria-hidden="true">↗</i>
-                <span className="sr-only"> (nova aba)</span>
-              </a>
-            </div>
-          )}
-        </div>
-        <p className="project-detail-disclaimer">{project.detailNote}</p>
-      </header>
-
-      <figure className="project-detail-preview">
-        <ProjectArtwork project={project} />
-        <figcaption>{project.architecture}</figcaption>
-      </figure>
-
-      <div className="project-story">
-        <section aria-labelledby="project-context-title">
-          <span className="eyebrow">01 / CONTEXTO</span>
-          <h3 id="project-context-title">O projeto<span>.</span></h3>
-          <p>{project.context}</p>
-        </section>
-        <section aria-labelledby="project-features-title">
-          <span className="eyebrow">02 / EXPERIÊNCIA</span>
-          <h3 id="project-features-title">Funcionalidades<span>.</span></h3>
-          {project.features.length > 0 ? (
-            <ul className="project-feature-list">
-              {project.features.map((feature, index) => (
-                <li key={feature}><span>{String(index + 1).padStart(2, '0')}</span>{feature}</li>
-              ))}
-            </ul>
-          ) : (
-            <p>As funcionalidades serão registradas quando o case estiver pronto.</p>
-          )}
-        </section>
-        <section aria-labelledby="project-role-title">
-          <span className="eyebrow">03 / CONTRIBUIÇÃO</span>
-          <h3 id="project-role-title">Minha participação<span>.</span></h3>
-          <p>{project.participation}</p>
-        </section>
-        <section aria-labelledby="project-learning-title">
-          <span className="eyebrow">04 / PROCESSO</span>
-          <h3 id="project-learning-title">Aprendizados<span>.</span></h3>
-          <p>{project.learnings}</p>
-        </section>
+    <>
+      <div className="case-progress-track" aria-hidden="true">
+        <div
+          className="case-progress-bar"
+          style={{ transform: `scaleX(${progress})` }}
+        />
       </div>
 
-      <footer className="project-detail-footer">
-        <button className="project-back-link" type="button" onClick={onBack}>
-          <span aria-hidden="true">←</span> Todos os projetos
-        </button>
-
-        <div className="project-detail-actions">
-          <a
-            className="project-contact-link"
-            href="#contato"
-            onClick={(event) => {
-              event.preventDefault();
-              onContact();
-            }}
-          >
-            Entrar em contato
-          </a>
-          {nextProject && (
-            <button
-              className="project-next-link"
-              type="button"
-              onClick={() => onOpenProject(nextProject.slug)}
-            >
-              Próximo: {nextProject.title} <span aria-hidden="true">→</span>
+      <div className="case-shell" id="pagina-projeto">
+        <article className="case-article" aria-labelledby="case-heading">
+          <div className="case-breadcrumb">
+            <button type="button" className="case-breadcrumb-back" onClick={onBack}>
+              ← projetos
             </button>
+            <span>/</span>
+            <span className="case-breadcrumb-cat">{project.category.toLowerCase()}</span>
+          </div>
+
+          <h1 id="case-heading" className="case-title">
+            {project.title}: {project.subtitle}
+          </h1>
+
+          <p className="case-subtitle">{project.description}</p>
+
+          <div className="case-meta-row">
+            <span>Case {project.number}</span>
+            <span>·</span>
+            <span>{project.architecture}</span>
+          </div>
+
+          {project.technologies.length > 0 && (
+            <ul className="case-tech-chips" aria-label="Tecnologias utilizadas">
+              {project.technologies.map((tech) => (
+                <li key={tech} className="yg-tech-chip-with-icon">
+                  <TechIcon name={tech} size={14} />
+                  <span>{tech}</span>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
-      </footer>
-    </article>
+
+          {/* Moldura de pré-visualização com barra inferior estilo artigo do yudiganeko.com */}
+          <figure className="case-media-frame">
+            <div className="case-media-canvas">
+              <img
+                src={`/images/projects/${project.slug}.webp`}
+                alt={`Interface do projeto ${project.title}`}
+                decoding="async"
+              />
+            </div>
+            <figcaption className="case-media-bar">
+              <span className="case-media-arch">
+                {project.title} — {project.architecture}
+              </span>
+              {project.repoUrl && (
+                <a
+                  className="case-repo-pill"
+                  href={project.repoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>GitHub</span>
+                  <span aria-hidden="true">↗</span>
+                  <span className="sr-only"> (nova aba)</span>
+                </a>
+              )}
+            </figcaption>
+          </figure>
+
+          <div className="case-prose">
+            <section id="sec-contexto" className="case-section" aria-labelledby="h-contexto">
+              <span className="case-section-index">01 · CONTEXTO</span>
+              <h2 id="h-contexto" className="case-section-heading">1. O projeto</h2>
+              <p>{project.context}</p>
+            </section>
+
+            <section id="sec-funcionalidades" className="case-section" aria-labelledby="h-funcionalidades">
+              <span className="case-section-index">02 · EXPERIÊNCIA</span>
+              <h2 id="h-funcionalidades" className="case-section-heading">2. Funcionalidades</h2>
+              <ul className="case-feature-list">
+                {project.features.map((feature, index) => (
+                  <li key={feature}>
+                    <span className="case-feature-num">{String(index + 1).padStart(2, '0')}</span>
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section id="sec-participacao" className="case-section" aria-labelledby="h-participacao">
+              <span className="case-section-index">03 · CONTRIBUIÇÃO</span>
+              <h2 id="h-participacao" className="case-section-heading">3. Minha participação</h2>
+              <p>{project.participation}</p>
+            </section>
+
+            <section id="sec-aprendizados" className="case-section" aria-labelledby="h-aprendizados">
+              <span className="case-section-index">04 · PROCESSO</span>
+              <h2 id="h-aprendizados" className="case-section-heading">4. Aprendizados</h2>
+              <p>{project.learnings}</p>
+            </section>
+
+            {project.detailNote && (
+              <section id="sec-escopo" className="case-section" aria-labelledby="h-escopo">
+                <span className="case-section-index">05 · NOTA</span>
+                <h2 id="h-escopo" className="case-section-heading">5. Escopo &amp; transparência</h2>
+                <div className="case-note-box">{project.detailNote}</div>
+              </section>
+            )}
+          </div>
+
+          <footer className="case-footer-nav">
+            <button type="button" className="case-breadcrumb-back" onClick={onBack}>
+              ← todos os projetos
+            </button>
+
+            <div className="case-footer-actions">
+              <a
+                href="/#contato"
+                className="yg-inline-highlight"
+                onClick={(event) => {
+                  event.preventDefault();
+                  onContact();
+                }}
+              >
+                entrar em contato
+              </a>
+              {nextProject && (
+                <button
+                  type="button"
+                  className="case-next-btn"
+                  onClick={() => onOpenProject(nextProject.slug)}
+                >
+                  próximo: {nextProject.title.toLowerCase()} →
+                </button>
+              )}
+            </div>
+          </footer>
+        </article>
+
+        {/* Sumário lateral direito fixo ("NESTA PÁGINA") */}
+        <aside className="case-toc" aria-label="Sumário desta página">
+          <span className="case-toc-label">Nesta página</span>
+          <ul className="case-toc-list">
+            {TOC_ITEMS.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className={`case-toc-link${activeSection === item.id ? ' is-active' : ''}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    document.getElementById(item.id)?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+    </>
   );
 }

@@ -1,60 +1,85 @@
-const story = [
+// Linha do tempo em ordem cronológica: da infância até os dias atuais.
+const TRAJECTORY = [
   {
-    label: 'INFÂNCIA',
-    text: 'O interesse começou cedo. Cresci assistindo meus primos jogarem no PlayStation 2 que tínhamos na época; com o tempo, passamos para o Xbox 360 e depois para o computador — foi ali que nasceu minha proximidade com a tecnologia.',
+    org: '01 · Infância',
+    period: 'PRIMEIRO CONTATO',
+    role: 'Dos consoles ao computador',
+    sub: 'Onde nasceu a curiosidade por entender como tudo funciona',
+    bullets: [
+      'O interesse começou cedo: cresci assistindo meus primos jogarem no PlayStation 2 que tínhamos na época; com o tempo passamos para o Xbox 360 e depois para o computador.',
+      'Foi explorando o computador no dia a dia que o hábito de jogar virou curiosidade genuína para descobrir como os programas e sistemas eram construídos.',
+    ],
   },
   {
-    label: 'INSPIRAÇÃO',
-    text: 'A decisão de seguir carreira em tecnologia veio da minha mãe. Em meio a muitas possibilidades e dúvidas, ela me apontou um caminho que já trilhou. Com mais de 25 anos de experiência na área, é minha maior inspiração.',
+    org: '02 · Inspiração',
+    period: 'ESCOLHA DA CARREIRA',
+    role: 'Uma referência dentro de casa',
+    sub: 'Mais de 25 anos de história na área de Tecnologia',
+    bullets: [
+      'Na hora de decidir qual caminho seguir, em meio a tantas possibilidades e dúvidas, a direção veio da minha mãe.',
+      'Com mais de 25 anos de experiência em TI, ela me mostrou de perto o valor da profissão e segue sendo minha maior inspiração de postura, ética e constância.',
+    ],
   },
   {
-    label: 'O INÍCIO',
-    text: 'Ingressei em Análise e Desenvolvimento de Sistemas na FAETERJ-RIO. Apesar das dúvidas no começo, logo percebi que havia encontrado a área que procurava.',
+    org: '03 · FAETERJ-RIO',
+    period: 'FORMAÇÃO & VIVÊNCIA',
+    role: 'Graduação em Análise e Desenvolvimento de Sistemas',
+    sub: 'Base acadêmica sólida e amadurecimento trabalhando com pessoas',
+    bullets: [
+      'Ingressei em ADS na FAETERJ-RIO; apesar do frio na barriga inicial, logo percebi nas aulas de lógica, algoritmos e banco de dados que tinha encontrado o meu lugar.',
+      'Fora do código, experiências como representante de turma, atuação administrativa/TI e ensino voluntário infantil fortaleceram minha escuta, paciência, didática e responsabilidade em grupo.',
+    ],
   },
   {
-    label: 'PRÓXIMOS PASSOS',
-    text: 'Hoje sigo explorando as possibilidades da área. Encontrei no desenvolvimento e na resolução de problemas o que mais me motiva, e busco uma oportunidade de estágio ou júnior para evoluir na prática.',
+    org: '04 · Dias atuais',
+    period: 'HOJE · PRÓXIMOS PASSOS',
+    role: 'Desenvolvimento Full Stack & Busca por Estágio / Júnior',
+    sub: 'Prática constante, visão de produto e vontade de crescer em time',
+    bullets: [
+      'Construo projetos completos ponta a ponta — como o guia hiperlocal Nexus, o sistema comercial Nexus ADM e o PWA offline-first Apex — conectando regras de negócio reais a interfaces claras.',
+      'Hoje busco uma oportunidade de estágio ou posição júnior para contribuir com energia, aprender com profissionais mais experientes e evoluir junto com a equipe.',
+    ],
   },
 ];
 
 export default function AboutSection() {
   return (
-    <section className="about-section page-width" id="sobre" data-reveal="pending" aria-labelledby="about-heading">
-      <div className="about-header">
-        <span className="eyebrow">02 / SOBRE MIM</span>
-        <h2 id="about-heading" className="modern-section-title">A curiosidade virou <span>caminho.</span></h2>
+    <section className="yg-section" id="trajetoria" aria-labelledby="trajectory-heading">
+      <div className="yg-trajectory-header" data-reveal>
+        <h2 id="trajectory-heading" className="yg-left-heading" style={{ marginBottom: 6 }}>
+          Minha trajetória:
+        </h2>
+        <p className="yg-trajectory-lead">
+          De onde veio meu interesse por tecnologia até o momento atual — role para acompanhar passo a passo.
+        </p>
       </div>
 
-      <ol className="about-timeline" aria-label="Linha do tempo da minha trajetória">
-        {story.map((chapter, index) => {
-          const isTop = index % 2 === 1;
-          const stepNumber = String(index + 1).padStart(2, '0');
+      <div className="yg-timeline">
+        {TRAJECTORY.map((step, index) => (
+          <article
+            key={step.org}
+            className="yg-timeline-row"
+            data-reveal
+            style={{ '--reveal-delay': `${index * 60}ms` }}
+          >
+            <div className="yg-timeline-left">
+              <h3 className="yg-timeline-org">{step.org}</h3>
+              <span className="yg-timeline-period">{step.period}</span>
+            </div>
 
-          return (
-            <li
-              key={chapter.label}
-              className={`about-step ${isTop ? 'about-step-top' : 'about-step-bottom'}`}
-            >
-              <div className="about-step-node" aria-hidden="true">
-                <span className="about-node-ring">
-                  <span className="about-node-core" />
-                </span>
-              </div>
-
-              <div className="about-step-stem" aria-hidden="true">
-                <span className="about-stem-line" />
-                <span className="about-stem-dot" />
-              </div>
-
-              <div className="about-step-content">
-                <span className="about-step-number">{stepNumber}</span>
-                <h3 className="about-step-banner">{chapter.label}</h3>
-                <p>{chapter.text}</p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+            <div className="yg-timeline-right">
+              <span className="yg-timeline-dot" aria-hidden="true" />
+              <h4 className="yg-timeline-role">{step.role}</h4>
+              <p className="yg-timeline-sub">{step.sub}</p>
+              <ul className="yg-timeline-bullets">
+                {step.bullets.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        ))}
+      </div>
     </section>
   );
 }
