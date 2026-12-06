@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import AboutSection from './components/AboutSection.jsx';
 import ContactSection from './components/ContactSection.jsx';
 import Hero from './components/Hero.jsx';
@@ -25,9 +25,6 @@ export default function App() {
   const [selectedSlug, setSelectedSlug] = useState(projectFromAddress() ?? projects[0]?.slug);
   const [activeNav, setActiveNav] = useState(() => (projectFromAddress() ? 'projetos' : 'sobre'));
   const [hoveredNav, setHoveredNav] = useState(null);
-  const navRef = useRef(null);
-  const pillRef = useRef(null);
-  const hasMountedPillRef = useRef(false);
 
   const openableProjects = projects.filter((project) => !project.isEmpty);
   const currentProject = projectSlug
@@ -42,51 +39,6 @@ export default function App() {
 
   const highlightedNav = hoveredNav ?? activeNav;
   const isProjectView = Boolean(projectSlug);
-
-  // Move a pílula terracota continuamente entre os itens (padrão 16-tabs-sliding).
-  const moveNavPill = useCallback((targetKey, animate) => {
-    const bar = navRef.current;
-    const pill = pillRef.current;
-    if (!bar || !pill || !targetKey) return;
-    const tab = bar.querySelector(`[data-nav="${targetKey}"]`);
-    if (!tab) return;
-
-    if (!animate) {
-      const prev = pill.style.transition;
-      pill.style.transition = 'none';
-      pill.style.transform = `translateX(${tab.offsetLeft}px)`;
-      pill.style.width = `${tab.offsetWidth}px`;
-      pill.style.opacity = '1';
-      void pill.offsetWidth;
-      pill.style.transition = prev;
-    } else {
-      pill.style.transform = `translateX(${tab.offsetLeft}px)`;
-      pill.style.width = `${tab.offsetWidth}px`;
-      pill.style.opacity = '1';
-    }
-  }, []);
-
-  useEffect(() => {
-    const shouldAnimate = hasMountedPillRef.current;
-    moveNavPill(highlightedNav, shouldAnimate);
-    hasMountedPillRef.current = true;
-  }, [highlightedNav, moveNavPill, isProjectView]);
-
-  useEffect(() => {
-    const bar = navRef.current;
-    if (!bar) return undefined;
-
-    const snapCurrent = () => moveNavPill(hoveredNav ?? activeNav, false);
-    const resizeObserver = new ResizeObserver(snapCurrent);
-    resizeObserver.observe(bar);
-    window.addEventListener('resize', snapCurrent);
-    document.fonts?.ready?.then(snapCurrent);
-
-    return () => {
-      resizeObserver.disconnect();
-      window.removeEventListener('resize', snapCurrent);
-    };
-  }, [activeNav, hoveredNav, moveNavPill]);
 
   useEffect(() => {
     if (projectSlug) {
@@ -271,12 +223,10 @@ export default function App() {
       )}
 
       <nav
-        ref={navRef}
-        className="top-pill-nav t-tabs"
+        className="top-pill-nav"
         aria-label="Navegação principal"
         onPointerLeave={() => setHoveredNav(null)}
       >
-        <span ref={pillRef} className="t-tabs-pill" aria-hidden="true" />
         {[
           { key: 'sobre', label: 'sobre', target: 'inicio' },
           { key: 'projetos', label: 'projetos', target: 'projetos' },
@@ -288,7 +238,7 @@ export default function App() {
             data-nav={item.key}
             href={`/#${item.target}`}
             aria-current={activeNav === item.key ? 'true' : undefined}
-            className={`top-pill-link t-tab${highlightedNav === item.key ? ' is-highlighted' : ''}`}
+            className={`top-pill-link${highlightedNav === item.key ? ' is-highlighted' : ''}`}
             onPointerEnter={() => setHoveredNav(item.key)}
             onFocus={() => setHoveredNav(item.key)}
             onBlur={() => setHoveredNav(null)}
@@ -298,7 +248,11 @@ export default function App() {
               navigateToSection(item.target);
             }}
           >
-            {item.label}
+            <span className="top-pill-label">{item.label}</span>
+            <span className="yg-nav-bubble" style={{ '--n': 1 }} aria-hidden="true" />
+            <span className="yg-nav-bubble" style={{ '--n': 2 }} aria-hidden="true" />
+            <span className="yg-nav-bubble" style={{ '--n': 3 }} aria-hidden="true" />
+            <span className="yg-nav-bubble" style={{ '--n': 4 }} aria-hidden="true" />
           </a>
         ))}
       </nav>

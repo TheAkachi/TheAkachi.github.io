@@ -204,12 +204,7 @@ button {
   font-weight: 600;
 }
 
-/* Navegação estilo WebDevFreak (TPyZnAHcYFQ): barra flat minimalista, itens de largura igual e .fill sólido deslizando */
-:root {
-  --tabs-dur: 380ms;
-  --tabs-ease: cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
+/* Navegação com Hover Bubble Effect (Creative Tim — egOufkqZvvY) mantendo formato pílula arredondado */
 .top-pill-nav {
   position: fixed;
   top: 16px;
@@ -217,62 +212,65 @@ button {
   z-index: 50;
   display: inline-flex;
   align-items: center;
-  gap: 0;
-  height: 40px;
-  padding: 0;
-  border-radius: 10px;
-  background: var(--surface);
+  gap: 4px;
+  height: 38px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(250, 243, 235, 0.9);
   border: 1px solid var(--line);
-  box-shadow: 0 4px 14px rgba(43, 33, 29, 0.06);
-  overflow: hidden;
-}
-
-.t-tabs-pill {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  width: 98px;
-  opacity: 0;
-  background: var(--terracotta-rich);
-  border-radius: 9px;
-  box-shadow: none;
-  transform: translate3d(0, 0, 0);
-  transition:
-    transform var(--tabs-dur) var(--tabs-ease),
-    width var(--tabs-dur) var(--tabs-ease),
-    opacity 150ms ease;
-  will-change: transform;
-  z-index: 0;
-  pointer-events: none;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 12px rgba(43, 33, 29, 0.06);
 }
 
 .top-pill-link {
   position: relative;
+  overflow: hidden;
   z-index: 1;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 98px;
-  height: 100%;
-  padding: 0;
-  border-radius: 9px;
+  height: 28px;
+  padding: 0 15px;
+  border-radius: 999px;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--ink-muted);
-  transition: color 260ms ease;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--terracotta-deep);
+  transition: color 0.48s ease;
 }
 
-.top-pill-link:hover {
-  color: var(--ink);
+.top-pill-label {
+  position: relative;
+  z-index: 2;
 }
 
+/* As 4 bolhas escalonadas que sobem de baixo e se fundem preenchendo a pílula */
+.yg-nav-bubble {
+  position: absolute;
+  top: 0;
+  left: calc((var(--n) - 1) * 25%);
+  width: 25%;
+  height: 100%;
+  border-radius: 50%;
+  background-color: var(--terracotta-rich);
+  transform: translateY(150%);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc((var(--n) - 1) * 0.085s);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.top-pill-link:hover,
 .top-pill-link.is-highlighted {
   color: var(--cream-light);
-  text-shadow: none;
+}
+
+.top-pill-link:hover .yg-nav-bubble,
+.top-pill-link.is-highlighted .yg-nav-bubble {
+  transform: translateY(0) scale(2.25);
 }
 
 /* ==========================================================================
@@ -1918,22 +1916,22 @@ button {
     top: 14px;
     right: 12px;
     height: 34px;
-    border-radius: 8px;
+    padding: 3px;
+    border-radius: 999px;
   }
 
   .top-pill-link {
-    width: 66px;
-    padding: 0;
-    font-size: 10.5px;
+    padding: 0 9px;
+    font-size: 11px;
     letter-spacing: 0;
-    height: 100%;
-    border-radius: 7px;
+    height: 26px;
+    border-radius: 999px;
   }
 
   .t-tabs-pill {
-    width: 66px;
-    height: 100%;
-    border-radius: 7px;
+    top: 3px;
+    height: 26px;
+    border-radius: 999px;
   }
 
   .home-shell {
@@ -2683,7 +2681,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-tabs-pill,
+  .yg-nav-bubble,
   .top-pill-link,
   .t-tilt-card.yg-portrait-card,
   .t-stagger-line,
@@ -3021,7 +3019,7 @@ button {
   position: relative;
   overflow: hidden;
   z-index: 1;
-  border-radius: 10px;
+  border-radius: 999px;
   border: 1.5px solid var(--terracotta-rich);
   background: rgba(250, 243, 235, 0.78);
   color: var(--terracotta-deep);
@@ -3084,6 +3082,50 @@ button {
   .yg-secondary-pill-btn::before,
   .case-repo-pill::before,
   .case-next-btn::before {
+    transition: none !important;
+  }
+}
+
+/* Hover interativo nas tags e ícones de tecnologias (.case-tech-chips e .yg-study-tags) */
+.case-tech-chips {
+  gap: 8px;
+}
+
+.case-tech-chips li {
+  cursor: default;
+  padding: 5px 12px;
+  border-radius: 8px;
+  transform-origin: center;
+  transform: translateY(var(--shift, 0px)) scale(var(--scale-active, 1));
+  transition:
+    transform var(--avatar-dur, 320ms) var(--avatar-ease-in, cubic-bezier(0.22, 1, 0.36, 1)),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease,
+    box-shadow 240ms var(--ease-out);
+  will-change: transform;
+}
+
+.case-tech-chips li:hover {
+  background: var(--cream-light);
+  border-color: var(--terracotta);
+  color: var(--ink);
+  box-shadow: 0 8px 18px -6px rgba(178, 83, 52, 0.28);
+}
+
+.yg-tech-svg-icon {
+  transition: transform 260ms var(--ease-bounce);
+}
+
+.case-tech-chips li:hover .yg-tech-svg-icon,
+.yg-study-tags span:hover .yg-tech-svg-icon {
+  transform: scale(1.2) rotate(-6deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case-tech-chips li,
+  .yg-tech-svg-icon {
+    transform: none !important;
     transition: none !important;
   }
 }

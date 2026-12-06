@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import TechIcon from './TechIcon.jsx';
 
 const TOC_ITEMS = [
@@ -12,6 +12,29 @@ const TOC_ITEMS = [
 export default function ProjectDetail({ project, nextProject, onBack, onOpenProject, onContact }) {
   const [progress, setProgress] = useState(0);
   const [activeSection, setActiveSection] = useState(TOC_ITEMS[0].id);
+  const chipsRef = useRef(null);
+
+  function handleChipShift(activeIdx, phase) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const root = chipsRef.current;
+    if (!root) return;
+    const tf =
+      phase === 'out'
+        ? 'cubic-bezier(0.34, 2.4, 0.64, 1)'
+        : 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+    root.querySelectorAll('.t-avatar').forEach((el, i) => {
+      el.style.transitionTimingFunction = tf;
+      if (activeIdx == null) {
+        el.style.setProperty('--shift', '0px');
+        el.style.setProperty('--scale-active', '1');
+        return;
+      }
+      const d = Math.abs(i - activeIdx);
+      el.style.setProperty('--shift', `${(-4 * Math.pow(0.45, d)).toFixed(2)}px`);
+      el.style.setProperty('--scale-active', i === activeIdx ? '1.05' : '1');
+    });
+  }
 
   useEffect(() => {
     function updateProgress() {
@@ -116,9 +139,18 @@ export default function ProjectDetail({ project, nextProject, onBack, onOpenProj
           </div>
 
           {project.technologies.length > 0 && (
-            <ul className="case-tech-chips" aria-label="Tecnologias utilizadas">
-              {project.technologies.map((tech) => (
-                <li key={tech} className="yg-tech-chip-with-icon">
+            <ul
+              ref={chipsRef}
+              className="case-tech-chips t-avatar-group"
+              aria-label="Tecnologias utilizadas"
+              onMouseLeave={() => handleChipShift(null, 'out')}
+            >
+              {project.technologies.map((tech, index) => (
+                <li
+                  key={tech}
+                  className="yg-tech-chip-with-icon t-avatar"
+                  onMouseEnter={() => handleChipShift(index, 'in')}
+                >
                   <TechIcon name={tech} size={14} />
                   <span>{tech}</span>
                 </li>
