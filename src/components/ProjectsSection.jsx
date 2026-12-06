@@ -109,7 +109,7 @@ export default function ProjectsSection({ selectedSlug, onSelect, onOpen }) {
           </article>
 
           {/* Card 2: Hard Skills */}
-          <article className="yg-skill-card yg-spotlight" data-reveal style={{ '--reveal-delay': '140ms' }}>
+          <article className="yg-skill-card yg-skill-card-hard" data-reveal style={{ '--reveal-delay': '140ms' }}>
             <div className="yg-study-card-top">
               <span className="yg-study-icon" aria-hidden="true">HS</span>
               <span className="yg-study-badge">Base Técnica Full Stack</span>
