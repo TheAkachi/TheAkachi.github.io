@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CONTACT_EMAIL, CONTACT_EMAIL_HREF, GITHUB_URL, LINKEDIN_URL } from '../content.js';
+import {
+  CONTACT_EMAIL,
+  CONTACT_EMAIL_HREF,
+  GITHUB_URL,
+  LINKEDIN_URL,
+  RESUME_FILENAME,
+  RESUME_URL,
+} from '../content.js';
 import TechIcon from './TechIcon.jsx';
 
 // Text morph (33-text-morph de transitions.dev): mantém o prefixo comum "copia"
@@ -109,16 +116,27 @@ export default function ContactSection() {
           <p className="yg-contact-lead">
             Aberto a oportunidades de estágio e posições júnior em desenvolvimento Full Stack, além de trocas sobre projetos e tecnologia.
           </p>
-          <a
-            className="yg-primary-pill-btn"
-            href={LINKEDIN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span>Conversar no LinkedIn</span>
-            <span className="yg-btn-arrow-diag" aria-hidden="true">↗</span>
-            <span className="sr-only"> (nova aba)</span>
-          </a>
+          <div className="yg-contact-actions">
+            <a
+              className="yg-primary-pill-btn"
+              href={LINKEDIN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>Conversar no LinkedIn</span>
+              <span className="yg-btn-arrow-diag" aria-hidden="true">↗</span>
+              <span className="sr-only"> (nova aba)</span>
+            </a>
+
+            <a
+              className="yg-secondary-pill-btn"
+              href={RESUME_URL}
+              download={RESUME_FILENAME}
+            >
+              <span>Baixar currículo (PDF)</span>
+              <span className="yg-btn-arrow-down" aria-hidden="true">↓</span>
+            </a>
+          </div>
         </div>
 
         <ul className="yg-contact-list" aria-label="Canais de contato">

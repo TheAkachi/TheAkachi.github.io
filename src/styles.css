@@ -1391,6 +1391,13 @@ button {
   color: var(--ink-muted);
 }
 
+.yg-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .yg-primary-pill-btn {
   display: inline-flex;
   align-items: center;
