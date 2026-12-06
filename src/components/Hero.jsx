@@ -157,7 +157,7 @@ export default function Hero({ onContact, onExploreProjects }) {
           <span className="yg-hero-eyebrow t-stagger-line t-stagger-line--1">Sobre mim</span>
 
           <p className="yg-hero-bio t-stagger-line t-stagger-line--2">
-            Gosto de <strong>trabalhar perto de pessoas</strong> e transformar problemas confusos em soluções simples — para mim,{' '}
+            Gosto de <strong>ajudar pessoas</strong> e transformar problemas confusos em soluções simples — para mim,{' '}
             <span className="yg-text-accent">comunicação, empatia e responsabilidade</span> valem tanto quanto o código.
           </p>
 
